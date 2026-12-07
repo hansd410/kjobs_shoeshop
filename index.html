@@ -318,7 +318,7 @@ function drawCart(){
   const left=FREE-t.sub;
   $('sum').innerHTML=st.cart.length?`<p class="small">${left>0?`<b>${won(left)}</b> 더 담으면 무료배송`:'무료배송이 적용됐어요'}</p><div class="prog"><i style="width:${Math.min(100,t.sub/FREE*100)}%"></i></div>
     <div class="row"><span>상품 금액</span><span class="num">${won(t.sub)}</span></div><div class="row"><span>배송비</span><span class="num">${t.fee?won(t.fee):'무료'}</span></div>
-    <div class="row tot"><span>결제 예정 금액</span><span class="num">${won(t.tot)}</span></div><button class="btn pri" data-checkout style="margin-top:8px">주문하기 (${t.n}개)</button>`:'';
+    <div class="row tot"><span>결제 예정 금액</span><span class="num">${won(t.tot)}</span></div><button class="btn pri" data-checkout id="payBtn" style="margin-top:8px">주문하기 (${t.n}개)</button><p class="err" id="payErr" role="alert"></p>${DEMO?'':'<p class="small">Stripe 테스트 결제 페이지로 이동해요. 테스트 카드 4242 4242 4242 4242, 만료일은 미래 날짜, CVC는 아무 숫자 3자리예요.</p>'}`:'';
 }
 
 function checkout(){
@@ -423,10 +423,10 @@ document.addEventListener('click',e=>{
   else if(d.sz){D.size=+d.sz;drawDetail()}
   else if(d.dq){D.qty=Math.max(1,Math.min(9,D.qty+ +d.dq));drawDetail()}
   else if('add' in d){if(addCart()){hide();show($('cart'))}}
-  else if('buy' in d){if(addCart())checkout()}
+  else if('buy' in d){if(addCart()){if(DEMO)checkout();else{hide();drawCart();show($('cart'));payWithStripe()}}}
   else if(d.cq){const[k,n]=d.cq.split(':');const x=st.cart.find(y=>y.k===k);x.qty=Math.max(1,Math.min(9,x.qty+ +n));save()}
   else if(d.rm){st.cart=st.cart.filter(y=>y.k!==d.rm);save()}
-  else if('checkout' in d)checkout();
+  else if('checkout' in d){if(DEMO)checkout();else payWithStripe()}
   else if('close' in d)hide();
   else if(b.id==='openCart'){drawCart();show($('cart'))}
   else if(b.id==='reset'){st.cat='전체';st.size='';st.q='';$('q').value='';$('size').value='';document.querySelectorAll('[data-cat]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.cat==='전체'));render()}
@@ -440,7 +440,41 @@ $('size').addEventListener('change',e=>{st.size=e.target.value;render()});
 $('sort').addEventListener('change',e=>{st.sort=e.target.value;render()});
 
 if(!st.cart.length)st.cart=[{k:'5-1-265',id:5,cw:1,size:265,qty:1}].filter(x=>!P[4].out.includes(265));
-render();drawCart();
+/* Stripe 테스트 결제: 장바구니를 /api/checkout 으로 보내면 서버가 가격을 다시 계산해
+   Stripe 결제 페이지 주소를 돌려줍니다. 결제 후에는 ?checkout=success 로 돌아와요. */
+async function payWithStripe(){
+  const btn=$('payBtn'),err=$('payErr');
+  if(btn){btn.disabled=true;btn.textContent='결제 페이지로 이동 중…'}
+  const fail=m=>{if(btn){btn.disabled=false;btn.textContent=`주문하기 (${totals().n}개)`}if(err)err.textContent=m||'결제 페이지를 열지 못했어요. 잠시 후 다시 시도해 주세요.'};
+  try{
+    const r=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:st.cart.map(({id,cw,size,qty})=>({id,cw,size,qty}))})});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok&&j.ok&&/^https:\/\/checkout\.stripe\.com\//.test(j.url))location.href=j.url;else fail(j.error);
+  }catch(e){fail()}
+}
+function paidScreen(html){$('checkout').innerHTML=`<button class="x" data-close aria-label="닫기">×</button><div class="done">${html}</div>`;show($('checkout'))}
+async function handleReturn(){
+  const q=new URLSearchParams(location.search),mode=q.get('checkout'),sid=q.get('session_id')||'';
+  if(!mode)return;
+  try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
+  if(mode==='cancel'){drawCart();show($('cart'));$('payErr')&&($('payErr').textContent='결제를 취소했어요. 장바구니는 그대로 남아 있어요.');return}
+  if(mode!=='success'||DEMO)return;
+  paidScreen('<h2>결제를 확인하고 있어요</h2><p class="small">잠시만 기다려 주세요.</p>');
+  try{
+    const r=await fetch('/api/checkout-status?session_id='+encodeURIComponent(sid)),j=await r.json();
+    if(!r.ok||!j.ok)throw 0;
+    if(!j.paid){paidScreen('<h2>결제가 아직 확인되지 않았어요</h2><p class="small">입금 확인이 필요한 결제 수단이면 완료 후 메일로 알려드려요.</p><button class="btn" data-close style="padding:0 28px">확인</button>');return}
+    st.cart=[];save();
+    paidScreen(`<div class="check"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div>
+     <h2>결제가 완료됐어요</h2><p>주문번호 <b class="num" id="pdNo"></b></p>
+     <div class="info"><div><b>결제 금액</b> <span id="pdTot"></span></div><div><b>결제 이메일</b> <span id="pdMail"></span></div></div>
+     <p class="small" id="pdTest"></p><button class="btn" data-close style="padding:0 28px;margin-top:8px">쇼핑 계속하기</button>`);
+    $('pdNo').textContent=j.orderNo;$('pdTot').textContent=won(j.total);$('pdMail').textContent=j.email||'-';
+    if(j.test)$('pdTest').textContent='Stripe 테스트 결제라 실제로 돈이 빠져나가지 않았어요.';
+  }catch(e){paidScreen('<h2>결제 결과를 불러오지 못했어요</h2><p class="small">결제가 끝났다면 주문 확인 메일을 확인해 주세요.</p><button class="btn" data-close style="padding:0 28px">확인</button>')}
+}
+
+render();drawCart();handleReturn();
 }
 </script>
 </body>
