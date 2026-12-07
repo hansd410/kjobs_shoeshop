@@ -27,7 +27,7 @@
 1. [Resend](https://resend.com)에서 API 키를 만들고, **Domains**에서 보내는 도메인을 인증합니다.
    - 도메인 인증 전에는 `onboarding@resend.dev`로 **본인 Resend 계정 이메일에만** 보낼 수 있어서, 고객 안내 메일은 발송되지 않습니다.
 2. [Vercel](https://vercel.com)에서 **Add New → Project**로 이 저장소를 가져옵니다. 빌드 설정은 기본값 그대로 두면 됩니다.
-3. **Settings → Environment Variables**에 `RESEND_API_KEY`, `INQUIRY_TO`, `MAIL_FROM`을 넣고 다시 배포합니다.
+3. **Settings → Environment Variables**에 `RESEND_API_KEY`, `COMPLAINT_TO`(문의 받을 이메일), `COMPLAINT_FROM`(보내는 주소)을 넣고 다시 배포합니다.
 4. 배포된 주소에서 문의를 넣어 운영자 메일과 고객 안내 메일이 오는지 확인합니다.
 
 > GitHub Pages는 서버 함수를 실행할 수 없어서 문의 메일 기능은 동작하지 않습니다. 로컬 파일이나 Claude 미리보기에서는 데모 모드로 동작해 메일을 보내지 않습니다.

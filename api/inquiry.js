@@ -3,9 +3,10 @@
 //
 // 필요한 환경 변수 (Vercel → Project → Settings → Environment Variables)
 //   RESEND_API_KEY  Resend API 키 (re_로 시작)
-//   INQUIRY_TO      문의를 받을 운영자 이메일 (쉼표로 여러 개 가능)
-//   MAIL_FROM       보내는 주소. 예: "STRIDE 고객센터 <support@yourdomain.com>"
-//                   Resend에서 인증한 도메인의 주소여야 고객에게 안내 메일을 보낼 수 있습니다.
+//   COMPLAINT_TO    문의를 받을 운영자 이메일 (쉼표로 여러 개 가능)
+//                   철자가 다른 COMPLIAINT_TO, 이전 이름 INQUIRY_TO도 읽습니다.
+//   COMPLAINT_FROM  보내는 주소. 예: "STRIDE 고객센터 <support@yourdomain.com>"
+//                   Resend에서 인증한 도메인의 주소여야 합니다. (이전 이름 MAIL_FROM도 읽습니다.)
 //   ALLOWED_ORIGIN  (선택) 다른 도메인에서 이 API를 부를 때 허용할 출처. 예: https://shop.example.com
 
 const RESEND_URL = 'https://api.resend.com/emails';
@@ -102,9 +103,13 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'POST만 허용돼요.' });
 
-  const { RESEND_API_KEY: key, INQUIRY_TO: to, MAIL_FROM: from } = process.env;
+  const env = process.env;
+  const key = env.RESEND_API_KEY;
+  const to = env.COMPLAINT_TO || env.COMPLIAINT_TO || env.INQUIRY_TO;
+  const from = env.COMPLAINT_FROM || env.MAIL_FROM;
   if (!key || !to || !from) {
-    console.error('Missing env: RESEND_API_KEY, INQUIRY_TO or MAIL_FROM');
+    const missing = [!key && 'RESEND_API_KEY', !to && 'COMPLAINT_TO', !from && 'COMPLAINT_FROM'].filter(Boolean);
+    console.error('Missing env:', missing.join(', '));
     return res.status(500).json({ ok: false, error: '메일 설정이 아직 끝나지 않았어요.' });
   }
 
