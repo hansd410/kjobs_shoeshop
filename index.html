@@ -38,12 +38,15 @@ button{cursor:pointer}
 .search svg{position:absolute;left:14px;top:12px;width:20px;height:20px;stroke:var(--mute)}
 .cartbtn{height:44px;padding:0 16px;border-radius:22px;border:0;background:var(--ink);color:var(--bg);font-weight:700;display:flex;align-items:center;gap:8px;white-space:nowrap}
 .cartbtn b{background:var(--acc);color:var(--accInk);min-width:24px;height:24px;border-radius:12px;font-size:13px;display:grid;place-items:center;padding:0 6px}
+.qlink{height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--bg);font-weight:500;white-space:nowrap}
+@media(max-width:600px){.qlink{display:none}}
 @media(max-width:600px){.top .wrap{flex-wrap:wrap;height:auto;padding-block:10px;gap:10px}.search{order:3;flex-basis:100%;max-width:none}.cartbtn span{display:none}.cartbtn{margin-left:auto}}
 </style>
 <header class="top">
   <div class="wrap">
     <div class="logo"><i></i>STRIDE</div>
     <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="상품명, 브랜드 검색" aria-label="상품 검색"></label>
+    <button class="qlink" data-inq aria-label="고객 문의하기">문의하기</button>
     <button class="cartbtn" id="openCart" aria-label="장바구니 열기"><span>장바구니</span><b id="cartCount">0</b></button>
   </div>
 </header>
@@ -120,6 +123,7 @@ button{cursor:pointer}
 .pd .desc{margin:0;color:var(--mute);font-size:15px}
 .lbl{font-weight:700;font-size:14px;display:flex;justify-content:space-between}
 .lbl span{font-weight:400;color:var(--mute)}
+.lbl .req{color:var(--acc)}
 .sizes{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px}
 .sz{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:500}
 .sz[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -185,6 +189,29 @@ button{cursor:pointer}
 @media(max-width:720px){.co{grid-template-columns:1fr;padding:22px 16px}.box{order:-1}.pay{grid-template-columns:1fr}}
 </style>
 <div class="modal" id="checkout" role="dialog" aria-modal="true" aria-label="주문하기"></div>
+
+<style>
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:30;height:52px;padding:0 20px 0 16px;border-radius:26px;border:0;background:var(--acc);color:var(--accInk);font-weight:700;display:flex;align-items:center;gap:8px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.fab svg{width:22px;height:22px}
+#inquiry{width:min(640px,calc(100% - 24px))}
+.iq{padding:28px;display:grid;gap:14px}
+.iq h2{margin:0;font-size:28px}
+.iq .lead{margin:-6px 0 0;color:var(--mute);font-size:15px}
+.f textarea{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg);font-size:16px;min-height:140px;resize:vertical}
+.types{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.types label{display:flex;align-items:center;justify-content:center;height:44px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:500;font-size:14px;text-align:center}
+.types input{position:absolute;opacity:0}
+.types label:has(input:checked){border:2px solid var(--ink)}
+.types label:has(input:focus-visible){outline:3px solid var(--acc)}
+.req{color:var(--acc)}
+.cnt{font-size:13px;color:var(--mute);text-align:right;margin-top:-8px}
+.iq .agree{display:flex;gap:10px;align-items:flex-start;font-size:14px;background:var(--soft);border-radius:10px;padding:12px}
+.agree input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--acc)}
+.info{display:grid;gap:4px;background:var(--soft);border-radius:12px;padding:14px 16px;text-align:left;width:100%;font-size:14px}
+@media(max-width:600px){.iq{padding:22px 16px}.types{grid-template-columns:repeat(2,minmax(0,1fr))}.fab span{display:none}.fab{padding:0;width:52px;justify-content:center}}
+</style>
+<button class="fab" data-inq aria-label="고객 문의하기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>문의하기</span></button>
+<div class="modal" id="inquiry" role="dialog" aria-modal="true" aria-label="고객 문의"></div>
 
 <script>
 {
@@ -271,7 +298,7 @@ function drawDetail(){
   <div class="lbl" style="align-items:center">수량 <div class="qty"><button data-dq="-1" aria-label="수량 줄이기">−</button><span>${qty}</span><button data-dq="1" aria-label="수량 늘리기">+</button></div></div>
   <div class="row tot"><span>합계</span><span class="num">${won(cur(p)*qty)}</span></div>
   <div class="acts"><button class="btn" data-add>장바구니 담기</button><button class="btn pri" data-buy>바로 구매</button></div>
-  <p class="hint" id="hint"></p></div></div>`;
+  <p class="hint" id="hint"></p><button class="rm" data-inq="${p.id}" style="align-self:flex-start">이 상품 문의하기</button></div></div>`;
 }
 function addCart(){
   if(!D.size){$('hint').textContent='사이즈를 먼저 선택해 주세요.';return false}
@@ -321,12 +348,64 @@ function place(e){
    <h2>주문이 접수됐어요</h2><p>주문번호 <b class="num"></b></p><p class="small" id="doneMeta"></p><button class="btn" data-close style="padding:0 28px;margin-top:8px">쇼핑 계속하기</button></div>`;
   $('checkout').querySelector('.done b').textContent=no;
   $('doneMeta').textContent=`${v('coName')}님 · ${pay} · ${won(t.tot)} · 데모 주문이라 실제 결제·배송은 진행되지 않아요.`;
-  st.cart=[];save();
+  lastOrder=no;st.cart=[];save();
+}
+
+/* 고객 문의 — 지금은 화면(UI)만 동작합니다.
+   이메일 연동 시 sendInquiry 안에서 ① 문의 내용을 운영자 메일로 보내고 ② 고객에게 접수 안내 메일을 보내도록 연결하세요. */
+async function sendInquiry(data){
+  // 예: await fetch('/api/inquiry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+  return {ok:true,demo:true};
+}
+const TYPES=['상품·사이즈','주문·배송','교환·반품','기타'];
+let lastOrder='';
+function inquiry(pid){
+  hide();
+  const draft=store.get('stride-inq-draft',{});
+  $('inquiry').innerHTML=`<button class="x" data-close aria-label="닫기">×</button><form class="iq f" id="iqForm" novalidate>
+   <div><h2>고객 문의</h2><p class="lead">남겨주신 이메일로 접수 안내와 답변을 보내드려요. 평일 10시~18시, 영업일 기준 1일 안에 답변드려요.</p></div>
+   <div><div class="lbl" style="margin-bottom:6px;justify-content:flex-start;gap:4px">문의 유형 <span class="req">*</span></div><div class="types">${TYPES.map((t,i)=>`<label><input type="radio" name="iqType" value="${t}" ${(draft.type?draft.type===t:(pid?i===0:false))?'checked':''}>${t}</label>`).join('')}</div></div>
+   <div class="two"><label><span>이름 <span class="req">*</span></span><input id="iqName" autocomplete="name"></label><label><span>이메일 <span class="req">*</span></span><input id="iqEmail" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com"></label></div>
+   <div class="two"><label><span>관련 상품</span><select id="iqProd"><option value="">선택 안 함</option>${P.map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${p.name} (${p.brand})</option>`).join('')}</select></label><label><span>주문번호</span><input id="iqOrder" placeholder="ST20261207-1234"></label></div>
+   <label><span>제목 <span class="req">*</span></span><input id="iqTitle" maxlength="60"></label>
+   <label><span>문의 내용 <span class="req">*</span></span><textarea id="iqBody" maxlength="1000" placeholder="사이즈, 착용감, 배송 일정 등 궁금한 점을 적어주세요."></textarea></label>
+   <div class="cnt" id="iqCnt">0 / 1000</div>
+   <label class="agree"><input type="checkbox" id="iqAgree"><span>문의 답변을 위해 이름·이메일·문의 내용을 수집하고, 답변 완료 후 1년간 보관하는 데 동의합니다. <span class="req">(필수)</span></span></label>
+   <div class="err" id="iqErr"></div>
+   <button class="btn pri" type="submit" id="iqSend">문의 접수하기</button></form>`;
+  const f=(id,v)=>{if(v!=null)$(id).value=v};
+  f('iqName',draft.name);f('iqEmail',draft.email);f('iqTitle',draft.title);f('iqBody',draft.body);f('iqOrder',draft.order||lastOrder);
+  if(pid)$('iqProd').value=pid;else if(draft.prod)$('iqProd').value=draft.prod;
+  if(pid&&!draft.title)$('iqTitle').value=`${P.find(p=>p.id===pid).name} 문의`;
+  $('iqCnt').textContent=`${$('iqBody').value.length} / 1000`;
+  show($('inquiry'));
+}
+const iqData=()=>({type:document.querySelector('input[name=iqType]:checked')?.value||'',name:$('iqName').value.trim(),email:$('iqEmail').value.trim(),prod:$('iqProd').value,order:$('iqOrder').value.trim(),title:$('iqTitle').value.trim(),body:$('iqBody').value.trim()});
+async function submitInquiry(e){
+  e.preventDefault();
+  const d=iqData(),miss=[];
+  if(!d.type)miss.push('문의 유형');if(!d.name)miss.push('이름');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email))miss.push('올바른 이메일');
+  if(!d.title)miss.push('제목');if(d.body.length<5)miss.push('문의 내용(5자 이상)');
+  if(!$('iqAgree').checked)miss.push('개인정보 수집 동의');
+  if(miss.length){$('iqErr').textContent=miss.join(', ')+'을(를) 확인해 주세요.';return}
+  const btn=$('iqSend');btn.disabled=true;btn.textContent='접수 중…';
+  const dt=new Date(),p2=n=>String(n).padStart(2,'0'),no=`Q${dt.getFullYear()}${p2(dt.getMonth()+1)}${p2(dt.getDate())}-${Math.floor(Math.random()*9000)+1000}`;
+  const prod=P.find(p=>p.id===+d.prod);
+  const res=await sendInquiry({...d,no,product:prod?prod.name:'',createdAt:`${dt.getFullYear()}-${p2(dt.getMonth()+1)}-${p2(dt.getDate())} ${p2(dt.getHours())}:${p2(dt.getMinutes())}`});
+  if(!res.ok){btn.disabled=false;btn.textContent='문의 접수하기';$('iqErr').textContent='접수 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.';return}
+  store.set('stride-inq-draft',{});
+  $('inquiry').innerHTML=`<button class="x" data-close aria-label="닫기">×</button><div class="done"><div class="check"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div>
+   <h2>문의가 접수됐어요</h2><p>접수번호 <b class="num" id="iqNo"></b></p>
+   <div class="info"><div><b>유형</b> <span id="iqT"></span></div><div><b>제목</b> <span id="iqTi"></span></div><div><b>안내 메일</b> <span id="iqE"></span>(으)로 접수 안내 메일을 보내드려요.</div></div>
+   <p class="small">데모 화면이라 아직 실제 메일은 발송되지 않아요.</p><button class="btn" data-close style="padding:0 28px;margin-top:8px">확인</button></div>`;
+  $('iqNo').textContent=no;$('iqT').textContent=d.type;$('iqTi').textContent=d.title;$('iqE').textContent=d.email;
 }
 
 document.addEventListener('click',e=>{
   const b=e.target.closest('button,[data-open]');if(e.target.id==='scrim'){hide();return}if(!b)return;
   const d=b.dataset;
+  if('inq' in d){inquiry(d.inq?+d.inq:null);return}
   if(d.cat){st.cat=d.cat;document.querySelectorAll('[data-cat]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.cat===st.cat));render()}
   else if(d.cw){const[i,j]=d.cw.split(':');st.pick[i]=+j;render()}
   else if(d.open)detail(+d.open);
@@ -342,7 +421,9 @@ document.addEventListener('click',e=>{
   else if(b.id==='openCart'){drawCart();show($('cart'))}
   else if(b.id==='reset'){st.cat='전체';st.size='';st.q='';$('q').value='';$('size').value='';document.querySelectorAll('[data-cat]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.cat==='전체'));render()}
 });
-document.addEventListener('submit',e=>{if(e.target.id==='coForm')place(e)});
+document.addEventListener('submit',e=>{if(e.target.id==='coForm')place(e);if(e.target.id==='iqForm')submitInquiry(e)});
+document.addEventListener('input',e=>{if(!e.target.closest('#iqForm'))return;$('iqErr').textContent='';if(e.target.id==='iqBody')$('iqCnt').textContent=`${e.target.value.length} / 1000`;const d=iqData();store.set('stride-inq-draft',{...d,type:d.type})});
+document.addEventListener('change',e=>{if(e.target.closest('#iqForm')){const d=iqData();store.set('stride-inq-draft',d)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open)hide()});
 $('q').addEventListener('input',e=>{st.q=e.target.value;render()});
 $('size').addEventListener('change',e=>{st.size=e.target.value;render()});
