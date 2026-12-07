@@ -1,0 +1,7 @@
+{
+  "name": "kjobs-shoeshop",
+  "private": true,
+  "type": "module",
+  "description": "STRIDE 운동화 쇼핑몰 페이지 + Resend 문의 메일 API (Vercel)",
+  "engines": { "node": ">=18" }
+}

@@ -351,11 +351,18 @@ function place(e){
   lastOrder=no;st.cart=[];save();
 }
 
-/* 고객 문의 — 지금은 화면(UI)만 동작합니다.
-   이메일 연동 시 sendInquiry 안에서 ① 문의 내용을 운영자 메일로 보내고 ② 고객에게 접수 안내 메일을 보내도록 연결하세요. */
+/* 고객 문의: /api/inquiry(서버리스 함수)로 보내면 서버가 Resend로
+   ① 운영자에게 문의 메일, ② 고객에게 접수 안내 메일을 보냅니다.
+   API가 없는 곳(로컬 파일, Claude 미리보기)에서는 데모 모드로 동작해 메일을 보내지 않아요. */
+const INQUIRY_API='/api/inquiry';
+const DEMO=location.protocol==='file:'||/claude/.test(location.hostname);
 async function sendInquiry(data){
-  // 예: await fetch('/api/inquiry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
-  return {ok:true,demo:true};
+  if(DEMO)return {ok:true,demo:true,no:data.no,confirmSent:false};
+  try{
+    const r=await fetch(INQUIRY_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    const j=await r.json().catch(()=>({}));
+    return r.ok&&j.ok?j:{ok:false,error:j.error};
+  }catch(e){return {ok:false}}
 }
 const TYPES=['상품·사이즈','주문·배송','교환·반품','기타'];
 let lastOrder='';
@@ -371,6 +378,7 @@ function inquiry(pid){
    <label><span>문의 내용 <span class="req">*</span></span><textarea id="iqBody" maxlength="1000" placeholder="사이즈, 착용감, 배송 일정 등 궁금한 점을 적어주세요."></textarea></label>
    <div class="cnt" id="iqCnt">0 / 1000</div>
    <label class="agree"><input type="checkbox" id="iqAgree"><span>문의 답변을 위해 이름·이메일·문의 내용을 수집하고, 답변 완료 후 1년간 보관하는 데 동의합니다. <span class="req">(필수)</span></span></label>
+   <input name="website" id="iqHp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
    <div class="err" id="iqErr"></div>
    <button class="btn pri" type="submit" id="iqSend">문의 접수하기</button></form>`;
   const f=(id,v)=>{if(v!=null)$(id).value=v};
@@ -392,14 +400,16 @@ async function submitInquiry(e){
   const btn=$('iqSend');btn.disabled=true;btn.textContent='접수 중…';
   const dt=new Date(),p2=n=>String(n).padStart(2,'0'),no=`Q${dt.getFullYear()}${p2(dt.getMonth()+1)}${p2(dt.getDate())}-${Math.floor(Math.random()*9000)+1000}`;
   const prod=P.find(p=>p.id===+d.prod);
-  const res=await sendInquiry({...d,no,product:prod?prod.name:'',createdAt:`${dt.getFullYear()}-${p2(dt.getMonth()+1)}-${p2(dt.getDate())} ${p2(dt.getHours())}:${p2(dt.getMinutes())}`});
-  if(!res.ok){btn.disabled=false;btn.textContent='문의 접수하기';$('iqErr').textContent='접수 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.';return}
+  const typeName=d.type,res=await sendInquiry({type:d.type,name:d.name,email:d.email,product:prod?prod.name:'',order:d.order,title:d.title,body:d.body,agree:true,website:$('iqHp').value,no});
+  if(!res.ok){btn.disabled=false;btn.textContent='문의 접수하기';$('iqErr').textContent=res.error||'접수 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.';return}
   store.set('stride-inq-draft',{});
   $('inquiry').innerHTML=`<button class="x" data-close aria-label="닫기">×</button><div class="done"><div class="check"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div>
    <h2>문의가 접수됐어요</h2><p>접수번호 <b class="num" id="iqNo"></b></p>
-   <div class="info"><div><b>유형</b> <span id="iqT"></span></div><div><b>제목</b> <span id="iqTi"></span></div><div><b>안내 메일</b> <span id="iqE"></span>(으)로 접수 안내 메일을 보내드려요.</div></div>
-   <p class="small">데모 화면이라 아직 실제 메일은 발송되지 않아요.</p><button class="btn" data-close style="padding:0 28px;margin-top:8px">확인</button></div>`;
-  $('iqNo').textContent=no;$('iqT').textContent=d.type;$('iqTi').textContent=d.title;$('iqE').textContent=d.email;
+   <div class="info"><div><b>유형</b> <span id="iqT"></span></div><div><b>제목</b> <span id="iqTi"></span></div><div id="iqMail"><b>안내 메일</b> <span id="iqE"></span>(으)로 접수 안내 메일을 보내드렸어요.</div></div>
+   <p class="small" id="iqNote"></p><button class="btn" data-close style="padding:0 28px;margin-top:8px">확인</button></div>`;
+  $('iqNo').textContent=res.no||no;$('iqT').textContent=typeName;$('iqTi').textContent=d.title;$('iqE').textContent=d.email;
+  if(res.demo)$('iqNote').textContent='미리보기 화면이라 실제 메일은 발송되지 않았어요. 배포한 사이트에서는 메일이 발송돼요.';
+  else if(!res.confirmSent){$('iqMail').textContent='문의는 정상 접수됐지만 안내 메일 발송에 실패했어요. 답변은 입력하신 이메일로 보내드릴게요.'}
 }
 
 document.addEventListener('click',e=>{
